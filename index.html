@@ -79,6 +79,12 @@ header .sync b{color:var(--paper);font-weight:500}
 .readout .ro-gain{font-size:12px;margin-left:7px}
 .readout .ro-gain.up{color:var(--up)}
 .readout .ro-gain.down{color:var(--down)}
+/* vaste uitlezing: altijd dezelfde regels en kolommen, dus niets verspringt tijdens het schuiven */
+.readout.ro-vast{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:baseline}
+.ro-vast .ro-date{grid-column:1/-1}
+.ro-vast .ro-item,.ro-vast .ro-r{white-space:nowrap}
+.ro-vast .ro-r{text-align:right;font-size:12px}
+.ro-vast .ro-r.up{color:var(--up)}.ro-vast .ro-r.down{color:var(--down)}
 .chartwrap{position:relative;margin:0 -4px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 2px 0;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .chart-legend button{background:none;border:0;padding:0;display:inline-flex;align-items:center;gap:6px;color:inherit;font:inherit;cursor:pointer}
@@ -560,7 +566,7 @@ function render(){
   html+=renderChart();
   html+=`<div class="chartcard" id="rdCard" style="display:none">
     <h3>Waardeverloop zonder sprongen</h3>
-    <div class="readout" id="rdReadout"></div>
+    <div class="readout ro-vast" id="rdReadout"></div>
     <div class="chartwrap" id="rdWrap"></div>
     <div class="chart-legend" id="rdLegend"></div>
     <div class="chart-stats" id="rdStats"></div>
@@ -800,7 +806,7 @@ function drawChart(){
 
   // viewBox op telefoonschaal: 400 eenheden ≈ de breedte op je scherm, dus
   // opschriften van 12 zijn ook echt ±10 px en de grafiek wordt hoger.
-  const W=400,H=230,PR=8,PT=14,PB=24,plotH=H-PT-PB;
+  const W=400,H=300,PR=8,PT=14,PB=24,plotH=H-PT-PB;
   const t0=new Date(pts[0].date+'T00:00:00').getTime();
   const t1=new Date(pts[pts.length-1].date+'T00:00:00').getTime();
   const invVals=pts.map(p=>p.invested);
@@ -812,13 +818,15 @@ function drawChart(){
   // zo dicht bij elkaar ligt dat nul enkel lege ruimte zou geven.
   const kern=[...valVals,...benchVals];
   const alles=[...invVals,...kern];
+  // Altijd inzoomen op de waarde (en IWDA): de as start niet meer verplicht bij nul,
+  // zodat schommelingen zichtbaar blijven. De ingelegd-lijn mag onder de rand vallen.
   let sc;
-  if(['1M','6M','1J'].includes(CHART_PERIOD)&&kern.length){
-    const mn=Math.min(...kern),mx=Math.max(...kern),pad=Math.max((mx-mn)*0.12,mx*0.004);
+  if(kern.length){
+    const mn=Math.min(...kern),mx=Math.max(...kern),pad=Math.max((mx-mn)*0.08,mx*0.004);
     sc=chartRange(mn-pad,mx+pad);
   }else{
     const mn=Math.min(...alles),mx=Math.max(...alles);
-    sc=mn>mx*0.35?chartRange(mn-(mx-mn)*0.1,mx+(mx-mn)*0.06):{lo:0,...chartScale(mx)};
+    sc=chartRange(mn-(mx-mn)*0.1,mx+(mx-mn)*0.06);
   }
   const lo=sc.lo||0;
   const binnen=v=>v>=lo-1e-9&&v<=sc.top+1e-9;
@@ -1009,11 +1017,15 @@ function drawRendement(pts,bench){
   </svg>`;
 
   const cls=v=>v>=0?'up':'down';
-  const plus=v=>(v>=0?'+':'−')+eur(Math.abs(v));
+  const plus=v=>(v>=0?'+':'−')+eur0(Math.abs(v));
   const setR=p=>{
+    // Altijd drie regels (datum · waarde · IWDA), ook zonder IWDA-koers: zo blijft de hoogte gelijk.
+    const vs=p.b!=null?p.v-p.b:null;
     readout.innerHTML=`<span class="ro-date">${fmtDate(p.date)}</span>
-      <span class="ro-item"><i style="background:#c6a15b"></i><span>${eur(p.v)}</span><span class="ro-gain ${cls(p.winst)}">winst ${plus(p.winst)}</span></span>
-      ${p.b!=null?`<span class="ro-item"><i style="background:#6b8fbe"></i><span class="lbl">IWDA</span><span>${eur(p.b)}</span></span>`:''}`;};
+      <span class="ro-item"><i style="background:#c6a15b"></i><span>${eur0(p.v)}</span></span>
+      <span class="ro-r ${cls(p.winst)}">winst ${plus(p.winst)}</span>
+      <span class="ro-item"><i style="background:#6b8fbe"></i><span class="lbl">IWDA</span><span>${p.b!=null?eur0(p.b):'—'}</span></span>
+      <span class="ro-r ${vs==null?'':cls(vs)}">${vs==null?'':`${vs>=0?'beter':'minder'} ${plus(vs)}`}</span>`;};
   const last=P[P.length-1];
   setR(last);
 

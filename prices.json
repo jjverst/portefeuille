@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "prices": {
     "IE00B4L5Y983": {
-      "price": 131.27,
-      "date": "2026-12-23",
+      "price": 132.06,
+      "date": "2026-12-24",
       "ccy": "EUR",
       "symbol": "IWDA.AS"
     },
@@ -14,8 +14,8 @@
       "symbol": "ZPRS.DE"
     },
     "IE00BKM4GZ66": {
-      "price": 44.165,
-      "date": "2026-12-23",
+      "price": 44.51,
+      "date": "2026-12-24",
       "ccy": "EUR",
       "symbol": "EMIM.AS"
     }
